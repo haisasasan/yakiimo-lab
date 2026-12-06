@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff8f0">
 <title>焼き芋ラボ</title>
 <style>
   :root { --bg:#fff8f0; --card:#ffffff; --ink:#2b2118; --sub:#7a6a5c; --accent:#c2571b; --accent2:#8a5a13; --line:#e8d9c8; --ok:#2e7d32; --ng:#b3261e; }
@@ -48,14 +52,18 @@
   .steps .step:last-child { margin-bottom:0; }
   .nb { white-space:nowrap; }
   .q { margin:14px 0 6px; font-weight:700; }
+  body, button, .card { touch-action:manipulation; }
+  .modebar #modeLab { flex:0 0 auto; width:auto; font-size:13px; padding:8px 10px; margin-left:auto; }
+  .modebar #modeSimple { flex:0 0 auto; width:auto; }
+  button:disabled { opacity:.45; }
 </style>
 </head>
 <body>
 <div id="errbox" class="err"></div>
 <header>
   <h1>🍠 焼き芋ラボ</h1>
-  <div class="ver">最小版 v0.3（改行の整理） / モデル m0（仮）・補正ルール c0 / 器具: EPEIOS Chef・手順書 P1</div>
-  <div class="ver" id="exportStatus"></div>
+  <div class="ver" id="labHeader1" style="display:none">最小版 v0.4（本番化修正） / モデル m0（仮）・補正ルール c0 / 器具: EPEIOS Chef・手順書 P1</div>
+  <div class="ver" id="exportStatus" style="display:none"></div>
 </header>
 <div class="modebar">
   <button type="button" id="modeSimple" class="on">かんたん</button>
@@ -71,6 +79,7 @@
     <div class="card" data-v="other"><span class="big">❓</span>その他</div>
   </div>
   <h2 style="margin-top:18px">大きさは？</h2>
+  <div class="muted">大きさがバラバラなら、いちばん太い芋で選んでね</div>
   <div class="cards" id="sSize">
     <div class="card" data-d="4" data-w="150"><span class="big">🤏</span>細い<span class="cm">約4cm</span></div>
     <div class="card sel" data-d="5.5" data-w="250"><span class="big">✋</span>ふつう<span class="cm">約5.5cm</span></div>
@@ -90,19 +99,26 @@
   </div>
   <button type="button" id="sPredict">焼き方をおしえて</button>
   <div id="sResult"></div>
+  <button type="button" class="sub" id="sStartBtn" style="display:none">オーブンに入れた</button>
+  <button type="button" class="sub" id="sDoneBtn" style="display:none">焼き終わった</button>
   <div id="sEval" style="display:none">
-    <div class="q">焼けた？ 何分焼いた？</div>
-    <input type="number" id="sActualMin" inputmode="numeric">
+    <div class="q">竹串がスッと通ったのは？</div>
+    <div class="cards" id="sTiming">
+      <div class="card" data-add="0">最初の確認で</div>
+      <div class="card" data-add="10">10分のばして</div>
+      <div class="card" data-add="20">20分のばして</div>
+      <div class="card" data-add="30">もっとのばして</div>
+    </div>
     <div class="q">かたさは？</div>
     <div class="cards" id="sDone">
       <div class="card" data-s="-1">かたい</div>
-      <div class="card sel" data-s="0">ちょうど</div>
+      <div class="card" data-s="0">ちょうど</div>
       <div class="card" data-s="1">やわらか過ぎ</div>
     </div>
     <div class="q">あまさは？</div>
     <div class="cards" id="sSweet">
-      <div class="card" data-s="2">ふつう</div>
-      <div class="card sel" data-s="4">あまい</div>
+      <div class="card" data-s="3">ふつう</div>
+      <div class="card" data-s="4">あまい</div>
       <div class="card" data-s="5">すごくあまい</div>
     </div>
     <button type="button" id="sSave">記録する</button>
@@ -134,7 +150,7 @@
   </select>
   <div class="row">
     <div><label>設定温度（℃）</label><input id="setTemp" type="number" inputmode="numeric" value="160" step="5" min="80" max="220"></div>
-    <div><label>庫内実測温度（℃・任意）</label><input id="measuredTemp" type="number" inputmode="numeric" placeholder="温度計の値"></div>
+    <div><label>庫内実測温度（℃・任意。今は記録専用で予測には未使用）</label><input id="measuredTemp" type="number" inputmode="numeric" placeholder="温度計の値"></div>
   </div>
   <div class="row">
     <div><label>包み</label>
@@ -142,8 +158,12 @@
     <div><label>初期状態</label>
       <select id="initial"><option value="room">常温</option><option value="fridge">冷蔵明け</option></select></div>
   </div>
-  <label>驚く基準（予測とのズレがこの％を超えたら「問題あり」と記録）</label>
+  <label>驚く基準（％。完了時に予測とのズレと比べて記録します）</label>
   <input id="surprise" type="number" inputmode="numeric" value="15" min="1" max="50">
+  <div class="row">
+    <div><label>購入日（任意）</label><input id="buyDate" type="date"></div>
+    <div><label>店・ロット（任意）</label><input id="lotNote" type="text" placeholder="例: 〇〇商店・袋A"></div>
+  </div>
   <h2 style="margin-top:16px">芋（1本ずつ）</h2>
   <div id="potatoes"></div>
   <button type="button" class="sub" id="addPotato">＋ 芋を追加</button>
@@ -159,7 +179,7 @@
 
 <section id="labData" style="display:none">
   <h2>3. データの書き出し・読み込み</h2>
-  <div class="muted">データはこの端末の中にだけ保存されます。Safariのタブではなく、ホーム画面に追加したアイコンから使ってください。保存のたびに書き出しを。</div>
+  <div class="muted">データはこの端末の中にだけ保存されます。Safariのタブではなく、ホーム画面に追加したアイコンから使ってください。保存のたびに書き出しを。ホーム画面のアイコンを消すと、そのアプリのデータも消えることがあります（消さないでください）。</div>
   <button type="button" class="sub" id="exportBtn">JSONを書き出す（共有／保存）</button>
   <label>JSONを読み込む（UUIDで重複を除いて統合します）</label>
   <input type="file" id="importFile" accept=".json,application/json">
@@ -170,26 +190,27 @@
 <script>
 'use strict';
 /* ===== 純関数（モデル m0 / 補正 c0） ===== */
-var MODEL = { version:'m0', baseMin:90, baseDiaCm:5, baseCount:3, exponentN:1.5, endpointC:90, baseTempC:160, baseInitC:20 };
+var MODEL = { version:'m0', baseMin:90, baseDiaCm:5, baseCount:3, exponentN:1.5, endpointC:90, baseTempC:160, baseInitC:20,
+  loadPerPotato:0.02, wrapNone:0.92, rangeLo:0.85, rangeHi:1.15, fridgeC:8 };
 
 function tempFactor(setTempC, initC, endpointC) {
   var num = Math.log((setTempC - initC) / (setTempC - endpointC));
   var den = Math.log((MODEL.baseTempC - MODEL.baseInitC) / (MODEL.baseTempC - endpointC));
   return num / den;
 }
-function initTempC(initial) { return initial === 'fridge' ? 8 : 20; }
+function initTempC(initial) { return initial === 'fridge' ? MODEL.fridgeC : MODEL.baseInitC; }
 
 /* 入力: {diameterCm, setTempC, initial, count, wrap}
    戻り: {rawMin, trace{dia,temp,load,wrap}, rangeMin:[lo,hi], firstCheckMin} */
 function predict(input) {
   var diaF = Math.pow(input.diameterCm / MODEL.baseDiaCm, MODEL.exponentN);
   var tmpF = tempFactor(input.setTempC, initTempC(input.initial), MODEL.endpointC);
-  var loadF = 1 + 0.02 * (input.count - MODEL.baseCount);
-  var wrapF = input.wrap === 'none' ? 0.92 : 1.0;
+  var loadF = 1 + MODEL.loadPerPotato * (input.count - MODEL.baseCount);
+  var wrapF = input.wrap === 'none' ? MODEL.wrapNone : 1.0;
   var raw = MODEL.baseMin * diaF * tmpF * loadF * wrapF;
   var rawMin = Math.round(raw);
-  var lo = Math.floor(rawMin * 0.85 / 5) * 5;
-  var hi = Math.ceil(rawMin * 1.15 / 5) * 5;
+  var lo = Math.floor(rawMin * MODEL.rangeLo / 5) * 5;
+  var hi = Math.ceil(rawMin * MODEL.rangeHi / 5) * 5;
   return { rawMin: rawMin, trace: { dia: diaF, temp: tmpF, load: loadF, wrap: wrapF },
            rangeMin: [lo, hi], firstCheckMin: lo };
 }
@@ -209,9 +230,45 @@ function endpointFromChecks(checks, probeEndMin) {
   return null;
 }
 
-/* 補正ルール c0: logs = [{r}] 同じ器具・同じ包みの確定ログの残差 r = ln(終点/生予測)
+/* タイマーを器具の上限（60分）以下の区切りに分ける。totalMin が上限以下なら [totalMin] */
+function timerSegments(totalMin, capMin) {
+  var cap = capMin || 60;
+  var segs = [];
+  var rest = Math.round(totalMin);
+  while (rest > cap) { segs.push(cap); rest -= cap; }
+  if (rest > 0) segs.push(rest);
+  return segs;
+}
+
+/* 入力範囲の検証。問題があれば文言、なければ null */
+function validateBakeInput(v) {
+  if (!(v.setTempC >= 100 && v.setTempC <= 220)) return '設定温度は100〜220℃で入れてください（いま: ' + v.setTempC + '）';
+  if (!(v.diameterCm >= 2 && v.diameterCm <= 10)) return '最大径は2〜10cmで入れてください（いま: ' + v.diameterCm + 'cm）。mmと間違えていませんか？';
+  if (!(v.weightG >= 50 && v.weightG <= 800)) return '重量は50〜800gで入れてください（いま: ' + v.weightG + 'g）。kgのまま入れていませんか？';
+  return null;
+}
+
+/* schemaVersion 1 → 2 の移行（芋ごとに包み・品種・放置時間を持たせる） */
+function migrateData(d) {
+  if (!d || d.schemaVersion !== 1) return d;
+  d = JSON.parse(JSON.stringify(d));
+  (d.sessions || []).forEach(function(s){
+    (s.potatoes || []).forEach(function(p){
+      if (p.wrap == null) p.wrap = (s.plan && s.plan.wrap) || 'foil1';
+      if (p.varietyName == null && s.potatoes && s.potatoes[0]) { /* 品種は芋の値を優先 */ }
+      if (p.restMin == null) p.restMin = 30;
+    });
+    if (s.updatedAt == null) s.updatedAt = s.createdAt;
+  });
+  d.schemaVersion = 2;
+  if (d.dirty == null) d.dirty = false;
+  return d;
+}
+
+/* 補正ルール c0: logs = [{r}] 回単位に平均した残差 r = ln(終点/生予測)
    戻り: {factor, b, n, applied, reason} */
 function correct(logs) {
+  logs = logs.filter(function(l){ return isFinite(l.r); });
   var n = logs.length;
   if (n === 0) return { factor:1, b:0, n:0, applied:false, reason:'確定ログなし' };
   var rs = logs.map(function(l){ return l.r; });
@@ -238,7 +295,7 @@ function uuid() {
 
 /* nodeでの自己テスト用に公開（ブラウザでは無害） */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { MODEL:MODEL, predict:predict, correct:correct, endpointFromChecks:endpointFromChecks, tempFactor:tempFactor, confidence:confidence, runTests:runTests };
+  module.exports = { MODEL:MODEL, predict:predict, correct:correct, endpointFromChecks:endpointFromChecks, tempFactor:tempFactor, confidence:confidence, timerSegments:timerSegments, validateBakeInput:validateBakeInput, migrateData:migrateData, runTests:runTests };
 }
 
 /* ===== 自己テスト ===== */
@@ -268,6 +325,16 @@ function runTests() {
   t('c0: 上限キャップが効く', c3.capped && c3.b <= Math.log(1.25) + 1e-9);
   t('信頼度: 0件は low', confidence(0,false,null) === 'low');
   t('信頼度: 3件・ばらつき小で mid', confidence(3,false,0.1) === 'mid');
+  var seg = timerSegments(149, 60);
+  t('タイマー分割: 149分は全区切り60分以下で合計149', seg.join('+') === '60+60+29' && seg.every(function(x){ return x <= 60; }));
+  t('タイマー分割: 53分はそのまま', timerSegments(53, 60).join('+') === '53');
+  t('検証: 温度90は止める', validateBakeInput({ setTempC:90, diameterCm:5, weightG:250 }) !== null);
+  t('検証: 径55（mm誤入力）は止める', validateBakeInput({ setTempC:160, diameterCm:55, weightG:250 }) !== null);
+  t('検証: 正常値は通す', validateBakeInput({ setTempC:160, diameterCm:5, weightG:250 }) === null);
+  var cNaN = correct([{r:NaN},{r:0.1},{r:0.12},{r:0.09}]);
+  t('c0: NaNの残差は捨てる', isFinite(cNaN.factor));
+  var mig = migrateData({ schemaVersion:1, sessions:[{ id:'x', createdAt:'2026-01-01T00:00:00Z', plan:{ wrap:'none' }, potatoes:[{ id:'p1' }] }] });
+  t('移行: v1→v2で芋に包みと放置が入る', mig.schemaVersion === 2 && mig.sessions[0].potatoes[0].wrap === 'none' && mig.sessions[0].potatoes[0].restMin === 30);
   return out;
 }
 </script>
@@ -281,39 +348,70 @@ window.onerror = function(msg, src, line) {
 };
 
 var LS_KEY = 'yakiimo-lab-v1';
+var saveBlocked = false;
+var persistGranted = null;
 var data = loadData();
 function blankData() {
-  return { schemaVersion:1, household:'home-1',
+  return { schemaVersion:2, household:'home-1',
     appliances:[{ id:'epeios-chef', type:'convection_oven', modelName:'EPEIOS Chef 14L', measuredOffsetC:null }],
     protocols:[{ id:'P1', preheat:true, rack:'middle', wrap:'foil1', flip:false, rest:'in_oven_off_closed', restMin:30 }],
-    models:[{ version:'m0', params:{ baseMin:90, baseDiaCm:5, baseCount:3, exponentN:1.5, endpointC:90 }, correctionRule:'c0' }],
-    sessions:[], lastExportedAt:null };
+    models:[{ version:MODEL.version, params:{ baseMin:MODEL.baseMin, baseDiaCm:MODEL.baseDiaCm, baseCount:MODEL.baseCount, exponentN:MODEL.exponentN, endpointC:MODEL.endpointC, baseTempC:MODEL.baseTempC, baseInitC:MODEL.baseInitC, loadPerPotato:MODEL.loadPerPotato, wrapNone:MODEL.wrapNone, rangeLo:MODEL.rangeLo, rangeHi:MODEL.rangeHi, fridgeC:MODEL.fridgeC }, correctionRule:'c0' }],
+    sessions:[], lastExportedAt:null, dirty:false };
+}
+function fmtDateLocal(iso) {
+  var d = new Date(iso);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
 function loadData() {
+  var raw = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (e) { raw = null; }
+  if (!raw) return blankData();
   try {
-    var raw = localStorage.getItem(LS_KEY);
-    if (!raw) return blankData();
     var d = JSON.parse(raw);
-    if (d.schemaVersion !== 1) return blankData();
-    return d;
-  } catch (e) { return blankData(); }
+    if (d.schemaVersion === 1) return migrateData(d);
+    if (d.schemaVersion === 2) { if (!Array.isArray(d.sessions)) throw new Error('sessions不正'); return d; }
+    throw new Error('schemaVersion ' + d.schemaVersion);
+  } catch (e) {
+    /* 読めないデータは空で上書きしない。退避して保存を止める */
+    try { localStorage.setItem(LS_KEY + '-unreadable-' + Date.now(), raw); } catch (e2) {}
+    saveBlocked = true;
+    setTimeout(function(){
+      var box = document.getElementById('errbox');
+      box.style.display = 'block';
+      box.textContent = '保存データを読めませんでした（' + e.message + '）。元のデータは退避し、保存を止めています。上書きはされません。書き出したJSONがあれば読み込み直してください。';
+    }, 0);
+    var b = blankData(); b.sessions = []; return b;
+  }
 }
 function saveData() {
-  localStorage.setItem(LS_KEY, JSON.stringify(data));
+  if (saveBlocked) return;
+  data.dirty = true;
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+  } catch (e) {
+    var box = document.getElementById('errbox');
+    box.style.display = 'block';
+    box.textContent = '保存に失敗しました（' + e.message + '）。このまま閉じると記録が消えます。先にJSONを書き出してください。';
+    return;
+  }
+  renderExportStatus();
+}
+function markExported() {
+  data.dirty = false;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) {}
   renderExportStatus();
 }
 function renderExportStatus() {
   var el = document.getElementById('exportStatus');
-  var unexported = data.sessions.filter(function(s){ return !data.lastExportedAt || s.createdAt > data.lastExportedAt; }).length;
-  el.textContent = data.lastExportedAt
-    ? ('最終書き出し: ' + data.lastExportedAt.slice(0,10) + (unexported ? ' / 未書き出しの記録が ' + unexported + ' 件あります' : ''))
+  var txt = data.lastExportedAt
+    ? ('最終書き出し: ' + fmtDateLocal(data.lastExportedAt) + (data.dirty ? ' / 書き出していない変更があります' : ''))
     : 'まだJSONを書き出していません。記録したら書き出してください。';
+  if (persistGranted === false) txt += '（保存の永続化は許可されませんでした。書き出しを欠かさないでください）';
+  if (persistGranted === true) txt += '（保存の永続化: 許可済み）';
+  el.textContent = txt;
 }
 if (navigator.storage && navigator.storage.persist) {
-  navigator.storage.persist().then(function(granted){
-    var el = document.getElementById('exportStatus');
-    el.textContent += granted ? '' : '（保存の永続化は許可されませんでした。書き出しを欠かさないでください）';
-  });
+  navigator.storage.persist().then(function(granted){ persistGranted = granted; renderExportStatus(); });
 }
 
 /* --- 芋の入力行 --- */
@@ -326,9 +424,16 @@ function addPotatoRow(dia, weight) {
     + '<div><label>最大径（cm・0.5刻み）</label><input type="number" step="0.5" min="2" max="12" inputmode="decimal" class="p-dia" value="' + (dia || 5) + '"></div>'
     + '<div><label>重量（g）</label><input type="number" step="10" min="50" max="800" inputmode="numeric" class="p-weight" value="' + (weight || 250) + '"></div>'
     + '<div><label>長さ（cm・任意）</label><input type="number" step="0.5" inputmode="decimal" class="p-len" placeholder="任意"></div>'
+    + '</div><div class="row">'
+    + '<div><label>品種（この芋）</label><select class="p-variety"><option value="beni_haruka">紅はるか</option><option value="silk_sweet">シルクスイート</option><option value="other">その他・不明</option></select></div>'
+    + '<div><label>包み（この芋）</label><select class="p-wrap"><option value="foil1">ホイル1枚（P1）</option><option value="wet_foil">濡れペーパー＋ホイル</option><option value="none">なし</option></select></div>'
+    + '<div><label>放置（分）</label><input type="number" step="5" min="0" max="120" inputmode="numeric" class="p-rest" value="30"></div>'
     + '</div><button type="button" class="sub small p-del">この芋を削除</button>';
   div.querySelector('.p-del').addEventListener('click', function(){ div.remove(); });
   document.getElementById('potatoes').appendChild(div);
+  var vSel = document.getElementById('variety'), wSel = document.getElementById('wrap');
+  if (vSel) div.querySelector('.p-variety').value = vSel.value;
+  if (wSel) div.querySelector('.p-wrap').value = wSel.value;
 }
 document.getElementById('addPotato').addEventListener('click', function(){ addPotatoRow(); });
 addPotatoRow(5, 250); addPotatoRow(5, 250); addPotatoRow(5, 250);
@@ -340,7 +445,10 @@ function readPotatoes() {
     list.push({ id: uuid(),
       diameterCm: parseFloat(r.querySelector('.p-dia').value),
       weightG: parseInt(r.querySelector('.p-weight').value, 10),
-      lengthCm: parseFloat(r.querySelector('.p-len').value) || null });
+      lengthCm: parseFloat(r.querySelector('.p-len').value) || null,
+      varietyName: r.querySelector('.p-variety').value,
+      wrap: r.querySelector('.p-wrap').value,
+      restMin: parseInt(r.querySelector('.p-rest').value, 10) || 0 });
   });
   return list;
 }
@@ -352,63 +460,97 @@ function currentInputs() {
     measuredTempC: parseInt(document.getElementById('measuredTemp').value, 10) || null,
     wrap: document.getElementById('wrap').value,
     initial: document.getElementById('initial').value,
-    surprise: parseInt(document.getElementById('surprise').value, 10) / 100
+    surprise: parseInt(document.getElementById('surprise').value, 10) / 100,
+    buyDate: document.getElementById('buyDate').value || null,
+    lotNote: document.getElementById('lotNote').value || ''
   };
 }
 
-/* --- 補正 c0 のための確定ログ収集 --- */
+/* --- 補正 c0 のための確定ログ収集（回単位に平均した残差を返す） --- */
 function confirmedLogs(wrap) {
-  var logs = [];
+  var sessionRs = [], potatoLogs = [], earlyDone = 0, diaMin = null, diaMax = null;
   data.sessions.forEach(function(s){
     if (s.mode === 'simple') return; /* かんたんモードの記録は補正に使わない（径が概数・確認1点のため） */
     if (s.status !== 'done' || (s.excluded && s.excluded.flag)) return;
-    if (s.plan.wrap !== wrap) return;
+    var rs = [];
     s.potatoes.forEach(function(p){
+      var pwrap = p.wrap || s.plan.wrap;
+      if (pwrap !== wrap) return;
+      var checks = (p.checks || []).slice().sort(function(a,b){ return a.min - b.min; });
       var end = endpointFromChecks(p.checks || [], p.probeEndMin || null);
-      if (end === null) return;
-      var raw = predict({ diameterCm:p.diameterCm, setTempC:s.plan.setTempC, initial:p.initial || 'room', count:s.potatoes.length, wrap:s.plan.wrap }).rawMin;
-      logs.push({ r: Math.log(end / raw), sessionId: s.id, potatoId: p.id });
+      if (end === null) {
+        if (checks.length && checks[0].state === 0) earlyDone++; /* 最初の確認ですでに焼けていた（片側打ち切り） */
+        return;
+      }
+      var raw = predict({ diameterCm:p.diameterCm, setTempC:s.plan.setTempC, initial:p.initial || 'room', count:s.potatoes.length, wrap:pwrap }).rawMin;
+      if (!(raw > 0) || !(end > 0)) return;
+      var r = Math.log(end / raw);
+      if (!isFinite(r)) return;
+      rs.push(r);
+      potatoLogs.push({ r: r, sessionId: s.id, potatoId: p.id });
+      if (diaMin === null || p.diameterCm < diaMin) diaMin = p.diameterCm;
+      if (diaMax === null || p.diameterCm > diaMax) diaMax = p.diameterCm;
     });
+    if (rs.length) {
+      var avg = rs.reduce(function(a,b){ return a + b; }, 0) / rs.length;
+      sessionRs.push({ r: avg, sessionId: s.id });
+    }
   });
-  return logs;
+  return { sessionRs: sessionRs, potatoLogs: potatoLogs, earlyDone: earlyDone, diaMin: diaMin, diaMax: diaMax };
 }
+function touchSession(s) { s.updatedAt = new Date().toISOString(); }
 
 var lastPrediction = null;
 document.getElementById('predictBtn').addEventListener('click', function(){
   var inp = currentInputs();
   var pots = readPotatoes();
-  if (!pots.length || pots.some(function(p){ return !(p.diameterCm > 0) || !(p.weightG > 0); })) {
-    document.getElementById('predictOut').innerHTML = '<div class="warn">芋の径と重量を入れてください。</div>';
+  if (!pots.length) {
+    document.getElementById('predictOut').innerHTML = '<div class="warn">芋を1本以上入れてください。</div>';
     return;
   }
-  var logs = confirmedLogs(inp.wrap);
+  for (var vi = 0; vi < pots.length; vi++) {
+    var verr = validateBakeInput({ setTempC: inp.setTempC, diameterCm: pots[vi].diameterCm, weightG: pots[vi].weightG });
+    if (verr) {
+      document.getElementById('predictOut').innerHTML = '<div class="warn">芋' + (vi + 1) + ': ' + esc(verr) + '</div>';
+      return;
+    }
+  }
+  var logsInfo = confirmedLogs(inp.wrap);
+  var logs = logsInfo.sessionRs;
   var corr = correct(logs);
+  var rStd = null;
+  if (logs.length >= 2) {
+    var mean = logs.reduce(function(a,l){ return a + l.r; }, 0) / logs.length;
+    rStd = Math.sqrt(logs.reduce(function(a,l){ return a + (l.r - mean) * (l.r - mean); }, 0) / logs.length);
+  }
   var lines = [];
   var preds = pots.map(function(p, i){
-    var pr = predict({ diameterCm:p.diameterCm, setTempC:inp.setTempC, initial:inp.initial, count:pots.length, wrap:inp.wrap });
+    var pr = predict({ diameterCm:p.diameterCm, setTempC:inp.setTempC, initial:inp.initial, count:pots.length, wrap:p.wrap });
     var adjLo = Math.round(pr.rangeMin[0] * corr.factor / 5) * 5;
     var adjHi = Math.round(pr.rangeMin[1] * corr.factor / 5) * 5;
     var firstCheck = Math.min(pr.rangeMin[0], adjLo);
+    var sched = [];
+    for (var t = firstCheck; t <= adjHi; t += 10) sched.push(t);
     lines.push('芋' + (i+1) + '（径' + p.diameterCm + 'cm）: '
       + pr.rawMin + '分 = 基準90 × 径' + pr.trace.dia.toFixed(2) + ' × 温度' + pr.trace.temp.toFixed(2)
       + ' × 本数' + pr.trace.load.toFixed(2) + ' × 包み' + pr.trace.wrap.toFixed(2)
       + '\n  予測範囲 ' + pr.rangeMin[0] + '〜' + pr.rangeMin[1] + '分'
-      + (corr.applied ? ' / 補正後 ' + adjLo + '〜' + adjHi + '分（補正×' + corr.factor.toFixed(2) + '・根拠' + corr.n + '件）' : ' / 補正なし（' + corr.reason + '）')
-      + '\n  最初の竹串確認: ' + firstCheck + '分時点');
+      + (corr.applied ? ' / 補正後 ' + adjLo + '〜' + adjHi + '分（補正×' + corr.factor.toFixed(2) + '・根拠' + corr.n + '回）' : ' / 補正なし（' + corr.reason + '）')
+      + '\n  確認予定: ' + sched.join('分、') + '分（10分ごと）');
     return { potatoId:p.id, rawMin:pr.rawMin, trace:pr.trace, rangeMin:pr.rangeMin, firstCheckMin:firstCheck };
   });
-  var conf = confidence(logs.length, false, null);
-  var start = new Date();
-  var checkClock = new Date(start.getTime() + Math.min.apply(null, preds.map(function(x){ return x.firstCheckMin; })) * 60000);
-  var hh = ('0' + checkClock.getHours()).slice(-2), mm = ('0' + checkClock.getMinutes()).slice(-2);
-  var maxRaw = Math.max.apply(null, preds.map(function(x){ return x.rawMin; }));
-  var timerNote = maxRaw > 60 ? '\nEPEIOS Chefのタイマーは60分まで: ' + '60分＋' + (Math.ceil(maxRaw * corr.factor) - 60) + '分 のように再設定を（扉は開けない）' : '';
-  lines.push('信頼度: ' + (conf === 'low' ? '低（仮説ベース）' : conf));
-  lines.push('今から焼くなら、最初の確認は ' + hh + ':' + mm + ' ごろ（iPhoneの時計アプリでタイマーを）');
-  lines.push('手順 P1: 予熱あり／中段／ホイル1枚／間隔を空けて置く／裏返しなし／放置はオーブン内・扉を閉めて電源オフで30分');
+  var outOfRange = logsInfo.diaMin !== null && pots.some(function(p){ return p.diameterCm < logsInfo.diaMin || p.diameterCm > logsInfo.diaMax; });
+  var conf = confidence(logs.length, outOfRange, rStd);
+  var firstCheckAll = Math.min.apply(null, preds.map(function(x){ return x.firstCheckMin; }));
+  var segs = timerSegments(firstCheckAll, 60);
+  lines.push('信頼度: ' + (conf === 'low' ? '低（仮説ベース' + (outOfRange ? '・実測した太さの範囲外' : '') + '）' : conf));
+  if (logsInfo.earlyDone > 0) lines.push('参考: 過去に最初の確認ですでに焼けていた芋が ' + logsInfo.earlyDone + ' 本あります（予測が長すぎる可能性。集計では区間データとして扱います）');
+  lines.push('タイマー（最初の確認まで）: ' + segs.join('分 → ') + '分 の順にセット（EPEIOS Chefは60分まで。鳴ったらすぐ次をセットし、扉は開けない）');
+  lines.push('手順 P1: 予熱あり／中段／間隔を空けて置く／裏返しなし／放置はオーブン内・扉を閉めて電源オフで30分（芋ごとの包み・放置は各芋の設定どおり）');
   lastPrediction = { inputs: inp, potatoes: pots, preds: preds, corr: corr, corrSourceIds: logs.map(function(l){ return l.sessionId; }) };
   document.getElementById('predictOut').innerHTML =
-    '<div class="result">' + lines.join('\n') + timerNote + '</div>'
+    '<div class="result">' + lines.join('\n') + '</div>'
+    + (corr.applied ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="adoptCorr" checked style="width:auto"> 補正後の予測を採用する</label>' : '')
     + '<button type="button" id="startSession">この内容で記録を始める</button>';
   document.getElementById('startSession').addEventListener('click', startSession);
 });
@@ -416,15 +558,20 @@ document.getElementById('predictBtn').addEventListener('click', function(){
 function startSession() {
   if (!lastPrediction) return;
   var inp = lastPrediction.inputs;
-  var s = { id: uuid(), createdAt: new Date().toISOString(), status: 'baking',
+  var adoptEl = document.getElementById('adoptCorr');
+  var adopted = lastPrediction.corr.applied && (!adoptEl || adoptEl.checked);
+  var nowIso = new Date().toISOString();
+  var s = { id: uuid(), createdAt: nowIso, updatedAt: nowIso, startedAt: null, status: 'baking',
     experiment: { surpriseThreshold: inp.surprise },
-    applianceId: 'epeios-chef', protocolId: 'P1', purposes: [inp.purpose], modelVersion: 'm0',
+    purchase: { buyDate: inp.buyDate, lotNote: inp.lotNote },
+    applianceId: 'epeios-chef', protocolId: 'P1', purposes: [inp.purpose], modelVersion: MODEL.version,
     plan: { setTempC: inp.setTempC, wrap: inp.wrap, overridden: inp.setTempC !== 160, measuredTempC: inp.measuredTempC },
-    correction: { factor: lastPrediction.corr.factor, n: lastPrediction.corr.n, sourceIds: lastPrediction.corrSourceIds, adopted: lastPrediction.corr.applied },
+    correction: { factor: adopted ? lastPrediction.corr.factor : 1, n: lastPrediction.corr.n, sourceIds: lastPrediction.corrSourceIds, adopted: adopted },
     actual: { doorOpenings: 0, timerResets: 0, deviation: '' },
     potatoes: lastPrediction.potatoes.map(function(p, i){
       var pr = lastPrediction.preds[i];
-      return { id: p.id, varietyName: inp.variety, diameterCm: p.diameterCm, weightG: p.weightG, lengthCm: p.lengthCm,
+      return { id: p.id, varietyName: p.varietyName || inp.variety, diameterCm: p.diameterCm, weightG: p.weightG, lengthCm: p.lengthCm,
+        wrap: p.wrap || inp.wrap, restMin: (p.restMin == null ? 30 : p.restMin),
         initial: inp.initial, pred: { rawMin: pr.rawMin, trace: pr.trace, rangeMin: pr.rangeMin, firstCheckMin: pr.firstCheckMin },
         checks: [], probeEndMin: null, rating: null, memo: '' };
     }),
@@ -435,30 +582,51 @@ function startSession() {
 }
 
 /* --- セッション表示・結果入力 --- */
-function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function fmtClock(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function snapshotSessionInputs() {
+  var snap = { open: {}, values: {} };
+  document.querySelectorAll('#sessions .sess').forEach(function(det){
+    var sid = det.getAttribute('data-sid'); if (!sid) return;
+    if (det.open) snap.open[sid] = true;
+    var vals = {};
+    det.querySelectorAll('input, select, textarea').forEach(function(el, idx){ vals[idx] = el.value; });
+    snap.values[sid] = vals;
+  });
+  return snap;
+}
 function renderSessions() {
   var wrap = document.getElementById('sessions');
+  var snap = snapshotSessionInputs();
   if (!data.sessions.length) { wrap.innerHTML = '<div class="muted">まだ記録がありません。</div>'; return; }
   wrap.innerHTML = '';
   data.sessions.forEach(function(s){
     var det = document.createElement('details'); det.className = 'sess';
-    var dateStr = s.createdAt.slice(0,10);
-    det.innerHTML = '<summary>' + dateStr + ' / ' + esc(s.potatoes[0] && s.potatoes[0].varietyName) + ' / ' + s.plan.setTempC + '℃ / ' + s.potatoes.length + '本 / ' + (s.status === 'done' ? '完了' : '記録中') + '</summary>';
+    det.setAttribute('data-sid', s.id);
+    if (snap.open[s.id]) det.open = true;
+    var dateStr = fmtDateLocal(s.createdAt);
+    det.innerHTML = '<summary>' + dateStr + ' / ' + esc(s.potatoes[0] && s.potatoes[0].varietyName) + ' / ' + s.plan.setTempC + '℃ / ' + s.potatoes.length + '本 / ' + (s.status === 'done' ? '完了' : '記録中') + ((s.excluded && s.excluded.flag) ? ' / 除外中' : '') + '</summary>';
     var body = document.createElement('div');
     var html = '';
+    var totalChecks = s.potatoes.reduce(function(a,p){ return a + (p.checks || []).length; }, 0);
+    html += '<div class="muted">' + (s.startedAt ? '入れた時刻: ' + fmtDateLocal(s.startedAt) + ' ' + fmtClock(new Date(s.startedAt)) + '／確認は合計 ' + totalChecks + ' 回（扉を開けた回数の目安）' : 'まだ「入れた時刻」が記録されていません') + '</div>'
+      + '<button type="button" class="sub small s-start">芋を入れた（時刻を記録）</button> '
+      + '<button type="button" class="sub small s-exclude">' + ((s.excluded && s.excluded.flag) ? '除外を取り消す' : 'この回を除外する') + '</button>';
+    function rv(v) { return v == null ? '' : v; }
     s.potatoes.forEach(function(p, pi){
-      html += '<div class="potato"><b>芋' + (pi+1) + '</b> 径' + p.diameterCm + 'cm / ' + p.weightG + 'g / 予測 ' + p.pred.rawMin + '分（範囲 ' + p.pred.rangeMin[0] + '〜' + p.pred.rangeMin[1] + '分、最初の確認 ' + p.pred.firstCheckMin + '分）'
-        + '<div class="chk"><div><label>確認した分</label><input type="number" class="c-min" inputmode="numeric" placeholder="例: 80"></div>'
+      var rt = p.rating || {};
+      html += '<div class="potato"><b>芋' + (pi+1) + '</b> 径' + p.diameterCm + 'cm / ' + p.weightG + 'g / 包み ' + esc(p.wrap || s.plan.wrap) + ' / 放置 ' + (p.restMin == null ? 30 : p.restMin) + '分 / 予測 ' + p.pred.rawMin + '分（範囲 ' + p.pred.rangeMin[0] + '〜' + p.pred.rangeMin[1] + '分、最初の確認 ' + p.pred.firstCheckMin + '分）'
+        + '<div class="chk"><div><label>確認した分（入れてからの通算）</label><input type="number" class="c-min" inputmode="numeric" placeholder="例: 80"></div>'
         + '<div><label>状態</label><select class="c-state"><option value="-1">硬い（生）</option><option value="0">ちょうど</option><option value="1">過ぎ</option></select></div>'
-        + '<div><button type="button" class="sub small c-add" data-p="' + pi + '">確認を追加</button></div></div>'
+        + '<div><button type="button" class="sub small c-now" data-p="' + pi + '">いま</button> <button type="button" class="sub small c-add" data-p="' + pi + '">確認を追加</button></div></div>'
         + '<div class="muted c-list">' + (p.checks || []).map(function(c){ return c.min + '分: ' + (c.state === -1 ? '硬い' : c.state === 0 ? 'ちょうど' : '過ぎ'); }).join(' / ') + '</div>'
-        + '<label>火の通り（-2 生 〜 0 ちょうど 〜 +2 過ぎ）</label><input type="number" class="r-done" min="-2" max="2" step="1" value="' + (p.rating ? p.rating.doneness : 0) + '">'
-        + '<div class="row"><div><label>甘さ（1〜5）</label><input type="number" class="r-sweet" min="1" max="5" value="' + (p.rating ? p.rating.sweet : 3) + '"></div>'
-        + '<div><label>食感（-2 ほくほく 〜 +2 ねっとり）</label><input type="number" class="r-tex" min="-2" max="2" value="' + (p.rating ? p.rating.texture : 0) + '"></div>'
-        + '<div><label>皮（1〜5）</label><input type="number" class="r-skin" min="1" max="5" value="' + (p.rating ? p.rating.skin : 3) + '"></div></div>'
-        + '<div class="row"><div><label>ムラの少なさ（1〜5）</label><input type="number" class="r-even" min="1" max="5" value="' + (p.rating ? p.rating.evenness : 3) + '"></div>'
-        + '<div><label>総合（1〜5）</label><input type="number" class="r-all" min="1" max="5" value="' + (p.rating ? p.rating.overall : 3) + '"></div>'
-        + '<div><label>目的は達成？</label><select class="r-met"><option value="1">達成</option><option value="0">半分</option><option value="-1">未達</option></select></div></div>'
+        + '<label>火の通り（-2 生 〜 0 ちょうど 〜 +2 過ぎ）</label><input type="number" class="r-done" min="-2" max="2" step="1" placeholder="未評価" value="' + rv(rt.doneness) + '">'
+        + '<div class="row"><div><label>甘さ（1〜5）</label><input type="number" class="r-sweet" min="1" max="5" placeholder="未評価" value="' + rv(rt.sweet) + '"></div>'
+        + '<div><label>食感（-2 ほくほく 〜 +2 ねっとり）</label><input type="number" class="r-tex" min="-2" max="2" placeholder="未評価" value="' + rv(rt.texture) + '"></div>'
+        + '<div><label>皮（1〜5）</label><input type="number" class="r-skin" min="1" max="5" placeholder="未評価" value="' + rv(rt.skin) + '"></div></div>'
+        + '<div class="row"><div><label>ムラの少なさ（1〜5）</label><input type="number" class="r-even" min="1" max="5" placeholder="未評価" value="' + rv(rt.evenness) + '"></div>'
+        + '<div><label>総合（1〜5）</label><input type="number" class="r-all" min="1" max="5" placeholder="未評価" value="' + rv(rt.overall) + '"></div>'
+        + '<div><label>目的は達成？</label><select class="r-met"><option value="1"' + (rt.purposeMet === 1 ? ' selected' : '') + '>達成</option><option value="0"' + (rt.purposeMet === 0 ? ' selected' : '') + '>半分</option><option value="-1"' + (rt.purposeMet === -1 ? ' selected' : '') + '>未達</option></select></div></div>'
         + '<label>メモ</label><input type="text" class="r-memo" value="' + esc(p.memo) + '">'
         + '<button type="button" class="sub small r-save" data-p="' + pi + '">この芋の評価を保存</button>'
         + '</div>';
@@ -469,14 +637,24 @@ function renderSessions() {
       + (s.status !== 'done' ? '<button type="button" class="small s-done">この回を完了にする</button>' : '');
     body.innerHTML = html;
     det.appendChild(body);
+    body.querySelectorAll('.c-now').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if (!s.startedAt) { alert('先に「芋を入れた（時刻を記録）」を押してください'); return; }
+        var pi = parseInt(btn.getAttribute('data-p'), 10);
+        var pot = det.querySelectorAll('.potato')[pi];
+        var elapsed = Math.max(1, Math.round((Date.now() - new Date(s.startedAt).getTime()) / 60000));
+        pot.querySelector('.c-min').value = elapsed;
+      });
+    });
     body.querySelectorAll('.c-add').forEach(function(btn){
       btn.addEventListener('click', function(){
         var pi = parseInt(btn.getAttribute('data-p'), 10);
         var pot = det.querySelectorAll('.potato')[pi];
         var min = parseInt(pot.querySelector('.c-min').value, 10);
         var state = parseInt(pot.querySelector('.c-state').value, 10);
-        if (!(min > 0)) return;
-        s.potatoes[pi].checks.push({ min: min, how: 'skewer', state: state });
+        if (!(min >= 1 && min <= 300)) { alert('確認した分は1〜300で入れてください（入れてからの通算の分です）'); return; }
+        s.potatoes[pi].checks.push({ min: min, how: 'skewer', state: state, at: new Date().toISOString() });
+        touchSession(s);
         saveData(); renderSessions();
       });
     });
@@ -484,15 +662,13 @@ function renderSessions() {
       btn.addEventListener('click', function(){
         var pi = parseInt(btn.getAttribute('data-p'), 10);
         var pot = det.querySelectorAll('.potato')[pi];
+        function num(sel) { var v = parseInt(pot.querySelector(sel).value, 10); return isNaN(v) ? null : v; }
         s.potatoes[pi].rating = {
-          doneness: parseInt(pot.querySelector('.r-done').value, 10),
-          sweet: parseInt(pot.querySelector('.r-sweet').value, 10),
-          texture: parseInt(pot.querySelector('.r-tex').value, 10),
-          skin: parseInt(pot.querySelector('.r-skin').value, 10),
-          evenness: parseInt(pot.querySelector('.r-even').value, 10),
-          overall: parseInt(pot.querySelector('.r-all').value, 10),
-          purposeMet: parseInt(pot.querySelector('.r-met').value, 10), rater: 'self' };
+          doneness: num('.r-done'), sweet: num('.r-sweet'), texture: num('.r-tex'),
+          skin: num('.r-skin'), evenness: num('.r-even'), overall: num('.r-all'),
+          purposeMet: num('.r-met'), rater: 'self' };
         s.potatoes[pi].memo = pot.querySelector('.r-memo').value;
+        touchSession(s);
         saveData();
         btn.textContent = '保存しました';
       });
@@ -501,52 +677,115 @@ function renderSessions() {
     if (aSave) aSave.addEventListener('click', function(){
       s.actual.doorOpenings = parseInt(body.querySelector('.a-door').value, 10) || 0;
       s.actual.timerResets = parseInt(body.querySelector('.a-reset').value, 10) || 0;
+      touchSession(s);
       saveData(); aSave.textContent = '保存しました';
     });
+    var sStart = body.querySelector('.s-start');
+    if (sStart) sStart.addEventListener('click', function(){
+      s.startedAt = new Date().toISOString(); touchSession(s); saveData(); renderSessions();
+    });
+    var sExclude = body.querySelector('.s-exclude');
+    if (sExclude) sExclude.addEventListener('click', function(){
+      if (!s.excluded) s.excluded = { flag:false, reason:'' };
+      s.excluded.flag = !s.excluded.flag;
+      if (s.excluded.flag) { var r = prompt('除外の理由（任意）'); s.excluded.reason = r || ''; }
+      touchSession(s); saveData(); renderSessions();
+    });
     var sDone = body.querySelector('.s-done');
-    if (sDone) sDone.addEventListener('click', function(){ s.status = 'done'; saveData(); renderSessions(); });
+    if (sDone) sDone.addEventListener('click', function(){
+      var missing = [];
+      s.potatoes.forEach(function(p, pi){
+        if (endpointFromChecks(p.checks || [], p.probeEndMin || null) === null) missing.push('芋' + (pi + 1) + 'の終点が未確定');
+        if (!p.rating) missing.push('芋' + (pi + 1) + 'の評価が未保存');
+      });
+      if (missing.length && !confirm('未完了があります:\n' + missing.join('\n') + '\nこのまま完了にしますか？')) return;
+      var devs = [];
+      s.potatoes.forEach(function(p){
+        var end = endpointFromChecks(p.checks || [], p.probeEndMin || null);
+        if (end !== null && p.pred && p.pred.rawMin) devs.push(Math.round((end / p.pred.rawMin - 1) * 100));
+      });
+      if (devs.length) {
+        var dev = devs[0];
+        var th = (s.experiment && s.experiment.surpriseThreshold) || 0.15;
+        s.actual.deviation = '終点は予測より ' + (dev >= 0 ? '+' : '') + dev + '% ' + (Math.abs(dev) / 100 > th ? '（驚く基準 ' + Math.round(th * 100) + '% 超え）' : '（基準内）');
+      }
+      s.status = 'done'; touchSession(s); saveData(); renderSessions();
+    });
     wrap.appendChild(det);
+    var savedVals = snap.values[s.id];
+    if (savedVals) {
+      det.querySelectorAll('input, select, textarea').forEach(function(el, idx){
+        if (savedVals[idx] != null && el.className.indexOf('c-min') < 0) el.value = savedVals[idx];
+      });
+    }
   });
 }
 
 /* --- 書き出し・読み込み --- */
 document.getElementById('exportBtn').addEventListener('click', function(){
-  data.lastExportedAt = new Date().toISOString();
-  saveData();
-  var text = JSON.stringify(data, null, 2);
-  var fname = 'yakiimo-log-' + data.lastExportedAt.slice(0,10) + '.json';
+  var exportedAt = new Date().toISOString();
+  var out = JSON.parse(JSON.stringify(data));
+  out.exportedAt = exportedAt;
+  var text = JSON.stringify(out, null, 2);
+  var fname = 'yakiimo-log-' + fmtDateLocal(exportedAt) + '.json';
+  function onSuccess() {
+    data.lastExportedAt = exportedAt;
+    markExported();
+  }
   if (navigator.share) {
     var file = new File([text], fname, { type: 'application/json' });
     var shareData = { files: [file] };
-    if (navigator.canShare && navigator.canShare(shareData)) { navigator.share(shareData).catch(function(){}); return; }
+    if (navigator.canShare && navigator.canShare(shareData)) {
+      navigator.share(shareData).then(onSuccess).catch(function(){ /* キャンセル時は書き出し済みにしない */ });
+      return;
+    }
   }
   var blob = new Blob([text], { type: 'application/json' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = fname; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+  onSuccess();
 });
+function validSessionShape(s) {
+  return !!(s && s.id && s.createdAt && s.plan && typeof s.plan.setTempC === 'number' && Array.isArray(s.potatoes)
+    && s.potatoes.every(function(p){ return p && p.pred && typeof p.pred.rawMin === 'number' && typeof p.diameterCm === 'number'; }));
+}
 document.getElementById('importFile').addEventListener('change', function(ev){
   var f = ev.target.files[0]; if (!f) return;
   var reader = new FileReader();
   reader.onload = function(){
     try {
       var incoming = JSON.parse(reader.result);
-      if (incoming.schemaVersion !== 1) { alert('このファイルは形式が違います（schemaVersion）'); return; }
-      var known = {};
-      data.sessions.forEach(function(s){ known[s.id] = true; });
-      var added = 0;
-      (incoming.sessions || []).forEach(function(s){ if (!known[s.id]) { data.sessions.push(s); added++; } });
+      if (incoming.schemaVersion === 1) incoming = migrateData(incoming);
+      if (incoming.schemaVersion !== 2 || !Array.isArray(incoming.sessions)) { alert('このファイルは形式が違います（schemaVersion）'); return; }
+      var byId = {};
+      data.sessions.forEach(function(s){ byId[s.id] = s; });
+      var added = 0, updated = 0, skipped = 0, invalid = 0;
+      incoming.sessions.forEach(function(s){
+        if (!validSessionShape(s)) { invalid++; return; }
+        var cur = byId[s.id];
+        if (!cur) { data.sessions.push(s); byId[s.id] = s; added++; return; }
+        var curUp = cur.updatedAt || cur.createdAt, incUp = s.updatedAt || s.createdAt;
+        if (incUp > curUp) {
+          data.sessions[data.sessions.indexOf(cur)] = s; byId[s.id] = s; updated++;
+        } else { skipped++; }
+      });
+      if (invalid && !added && !updated) { alert('読み込める記録がありませんでした（形の違う記録 ' + invalid + ' 件）。現在のデータは変更していません。'); return; }
       data.sessions.sort(function(a,b){ return a.createdAt < b.createdAt ? 1 : -1; });
       saveData(); renderSessions();
-      alert('読み込みました（新規 ' + added + ' 件）');
+      alert('読み込みました（新規 ' + added + ' 件 / 更新 ' + updated + ' 件 / そのまま ' + skipped + ' 件' + (invalid ? ' / 形が違って取り込めなかった ' + invalid + ' 件' : '') + '）');
     } catch (e) { alert('読み込めませんでした: ' + e.message); }
   };
   reader.readAsText(f);
 });
 document.getElementById('wipeBtn').addEventListener('click', function(){
+  if (saveBlocked) { alert('保存データが読めない状態です。先に書き出したJSONを読み込み直してください'); return; }
   if (!data.lastExportedAt) { alert('先にJSONを書き出してください'); return; }
-  if (!confirm('全データを消します。書き出したJSONから戻せます。本当に消しますか？')) return;
-  data = blankData(); saveData(); renderSessions();
+  if (data.dirty) { alert('書き出していない変更があります。先に最新の状態を書き出してから消してください'); return; }
+  if (!confirm('全データを消します。消す直前の状態は、この端末内に自動で退避します。続けますか？')) return;
+  if (!confirm('本当に消しますか？（2回目の確認）')) return;
+  try { localStorage.setItem(LS_KEY + '-backup-' + Date.now(), JSON.stringify(data)); } catch (e) {}
+  data = blankData(); saveData(); markExported(); renderSessions();
 });
 
 renderSessions();
@@ -569,6 +808,8 @@ function setMode(lab) {
   ['labInput','labRecord','labData'].forEach(function(id){
     document.getElementById(id).style.display = lab ? 'block' : 'none';
   });
+  document.getElementById('labHeader1').style.display = lab ? 'block' : 'none';
+  document.getElementById('exportStatus').style.display = lab ? 'block' : 'none';
   document.getElementById('modeSimple').className = lab ? '' : 'on';
   document.getElementById('modeLab').className = lab ? 'on' : '';
 }
@@ -590,59 +831,127 @@ var getSize = cardGroup('sSize');
 var getPurpose = cardGroup('sPurpose');
 var getDone = cardGroup('sDone');
 var getSweet = cardGroup('sSweet');
+var getTiming = cardGroup('sTiming');
+function selectCard(groupId, attr, val) {
+  document.querySelectorAll('#' + groupId + ' .card').forEach(function(c){
+    c.classList.toggle('sel', String(c.dataset[attr]) === String(val));
+  });
+}
+function clearCards(groupId) {
+  document.querySelectorAll('#' + groupId + ' .card').forEach(function(c){ c.classList.remove('sel'); });
+}
 
 var sCountVal = 3;
 document.getElementById('sMinus').addEventListener('click', function(){ if (sCountVal > 1) sCountVal--; document.getElementById('sCount').textContent = sCountVal; });
-document.getElementById('sPlus').addEventListener('click', function(){ if (sCountVal < 10) sCountVal++; document.getElementById('sCount').textContent = sCountVal; });
+document.getElementById('sPlus').addEventListener('click', function(){ if (sCountVal < 6) sCountVal++; document.getElementById('sCount').textContent = sCountVal; });
 
 var sLast = null;
-function fmtClock(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+var CUR_KEY = 'yakiimo-current';
+function renderSimpleResult() {
+  if (!sLast) return;
+  var pr = sLast.pr, temp = sLast.temp;
+  var base = sLast.startedAt ? new Date(sLast.startedAt) : new Date(sLast.predictedAt);
+  var checkAt = new Date(base.getTime() + pr.firstCheckMin * 60000);
+  var doneAt = new Date(base.getTime() + (pr.rangeMin[1] + 30) * 60000);
+  var segs = timerSegments(pr.firstCheckMin, 60);
+  var timerTxt = 'タイマーは ' + segs.join('分 → ') + '分 の順にセット（鳴ったらすぐ次をセット。扉は開けない）';
+  document.getElementById('sResult').innerHTML =
+    '<div class="result"><div class="bigtime"><span class="n">' + temp + '℃で</span> <span class="n">' + pr.rangeMin[0] + '〜' + pr.rangeMin[1] + '分</span></div>'
+    + '<div class="steps">'
+    + '<div class="step">1. 芋を洗って、ホイルで包む</div>'
+    + '<div class="step">2. オーブンを<span class="nb">' + temp + '℃</span>に予熱する</div>'
+    + '<div class="step">3. 芋を入れたら、下の「オーブンに入れた」を押す</div>'
+    + '<div class="step">4. ' + timerTxt + '</div>'
+    + '<div class="step">5. <span class="nb">' + fmtClock(checkAt) + 'ごろ</span>、竹串を刺してみる。スッと通ればOK。通らなければ10分セットしてもう一度（最長 <span class="nb">' + pr.rangeMin[1] + '分</span>まで）</div>'
+    + '<div class="step">6. スイッチを切って、そのまま<span class="nb">30分</span>おく（<span class="nb">' + fmtClock(doneAt) + 'ごろ</span>食べごろ）</div>'
+    + '</div></div>';
+  document.getElementById('sResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function saveCurrent() {
+  try { localStorage.setItem(CUR_KEY, JSON.stringify(sLast)); } catch (e) {}
+}
 document.getElementById('sPredict').addEventListener('click', function(){
   var v = getVariety(), sz = getSize(), pu = getPurpose();
   var temp = parseInt(pu.t, 10);
   var dia = parseFloat(sz.d), weight = parseInt(sz.w, 10);
   var pr = predict({ diameterCm: dia, setTempC: temp, initial: 'room', count: sCountVal, wrap: 'foil1' });
-  var now = new Date();
-  var checkAt = new Date(now.getTime() + pr.firstCheckMin * 60000);
-  var doneAt = new Date(now.getTime() + (pr.rangeMin[1] + 30) * 60000);
-  var timerTxt = pr.rawMin > 60 ? 'タイマーはまず60分。鳴ったら、あと' + (pr.rawMin - 60) + '分にセットし直してね（扉は開けない）' : 'タイマーは' + pr.rawMin + '分にセット';
-  document.getElementById('sResult').innerHTML =
-    '<div class="result"><div class="bigtime"><span class="n">' + temp + '℃で</span> <span class="n">' + pr.rangeMin[0] + '〜' + pr.rangeMin[1] + '分</span></div>'
-    + '<div class="steps">'
-    + '<div class="step">1. 芋を洗って、ホイルで包む</div>'
-    + '<div class="step">2. オーブンを<span class="nb">' + temp + '℃</span>に予熱して、芋を入れる</div>'
-    + '<div class="step">3. ' + timerTxt + '</div>'
-    + '<div class="step">4. <span class="nb">' + fmtClock(checkAt) + 'ごろ</span>、竹串を刺してみる。スッと通ればOK</div>'
-    + '<div class="step">5. スイッチを切って、そのまま<span class="nb">30分</span>おく（<span class="nb">' + fmtClock(doneAt) + 'ごろ</span>食べごろ）</div>'
-    + '</div></div>';
-  document.getElementById('sActualMin').value = pr.rawMin;
-  document.getElementById('sEval').style.display = 'block';
+  sLast = { variety: v.v, dia: dia, weight: weight, temp: temp, count: sCountVal, pr: pr,
+    predictedAt: Date.now(), startedAt: null, saved: false };
+  clearCards('sDone'); clearCards('sSweet'); clearCards('sTiming');
+  document.getElementById('sEval').style.display = 'none';
+  document.getElementById('sDoneBtn').style.display = 'none';
+  document.getElementById('sStartBtn').style.display = 'block';
   document.getElementById('sSaved').textContent = '';
-  sLast = { variety: v.v, dia: dia, weight: weight, temp: temp, count: sCountVal, pr: pr };
+  var sv = document.getElementById('sSave'); sv.disabled = false; sv.textContent = '記録する';
+  saveCurrent();
+  renderSimpleResult();
 });
+document.getElementById('sStartBtn').addEventListener('click', function(){
+  if (!sLast) return;
+  sLast.startedAt = Date.now();
+  saveCurrent(); renderSimpleResult();
+  document.getElementById('sStartBtn').style.display = 'none';
+  document.getElementById('sDoneBtn').style.display = 'block';
+});
+document.getElementById('sDoneBtn').addEventListener('click', function(){
+  document.getElementById('sEval').style.display = 'block';
+  document.getElementById('sEval').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+/* 進行中の1回を復元する（画面が再読み込みされても消えない） */
+(function restoreCurrent(){
+  try {
+    var raw = localStorage.getItem(CUR_KEY);
+    if (!raw) return;
+    var cur = JSON.parse(raw);
+    if (!cur || !cur.pr || cur.saved) return;
+    if (Date.now() - cur.predictedAt > 12 * 3600 * 1000) return;
+    sLast = cur;
+    selectCard('sVariety', 'v', cur.variety);
+    selectCard('sSize', 'd', cur.dia);
+    selectCard('sPurpose', 't', cur.temp);
+    sCountVal = cur.count; document.getElementById('sCount').textContent = sCountVal;
+    renderSimpleResult();
+    document.getElementById('sStartBtn').style.display = cur.startedAt ? 'none' : 'block';
+    document.getElementById('sDoneBtn').style.display = cur.startedAt ? 'block' : 'none';
+    var note = document.createElement('div');
+    note.className = 'muted'; note.textContent = '焼いている途中の記録を戻しました。';
+    document.getElementById('sResult').appendChild(note);
+  } catch (e) {}
+})();
 
 document.getElementById('sSave').addEventListener('click', function(){
-  if (!sLast) return;
-  var actualMin = parseInt(document.getElementById('sActualMin').value, 10) || sLast.pr.rawMin;
-  var doneState = parseInt(getDone().s, 10);
-  var sweet = parseInt(getSweet().s, 10);
+  if (!sLast || sLast.saved) return;
+  var tm = getTiming(), dn = getDone(), sw = getSweet();
+  if (!tm || !dn || !sw) {
+    document.getElementById('sSaved').textContent = '3つの質問（竹串・かたさ・あまさ）に全部答えてから「記録する」を押してね';
+    return;
+  }
+  var actualMin = sLast.pr.firstCheckMin + parseInt(tm.add, 10);
+  var doneState = parseInt(dn.s, 10);
+  var sweet = parseInt(sw.s, 10);
+  var purposeKey = sLast.temp === 140 ? 'sweet' : (sLast.temp === 180 ? 'quick' : 'netori');
+  var nowIso = new Date().toISOString();
   var pots = [];
   for (var i = 0; i < sLast.count; i++) {
     pots.push({ id: uuid(), varietyName: sLast.variety, diameterCm: sLast.dia, weightG: sLast.weight, lengthCm: null,
-      initial: 'room', diameterApprox: true,
+      initial: 'room', diameterApprox: true, wrap: 'foil1', restMin: 30,
       pred: { rawMin: sLast.pr.rawMin, trace: sLast.pr.trace, rangeMin: sLast.pr.rangeMin, firstCheckMin: sLast.pr.firstCheckMin },
-      checks: [{ min: actualMin, how: 'skewer', state: doneState }], probeEndMin: null,
-      rating: { doneness: doneState, sweet: sweet, texture: doneState === 0 ? 1 : 0, skin: 3, evenness: 3,
-                overall: doneState === 0 ? 4 : 3, purposeMet: doneState === 0 ? 1 : 0, rater: 'family' },
+      checks: [{ min: actualMin, how: 'skewer', state: 0, at: nowIso }], probeEndMin: null,
+      rating: { doneness: doneState, sweet: sweet, texture: null, skin: null, evenness: null,
+                overall: null, purposeMet: null, rater: 'family' },
       memo: 'かんたんモードで記録' });
   }
-  data.sessions.unshift({ id: uuid(), createdAt: new Date().toISOString(), status: 'done', mode: 'simple',
-    experiment: { surpriseThreshold: 0.15 }, applianceId: 'epeios-chef', protocolId: 'P1', purposes: ['netori'], modelVersion: 'm0',
+  data.sessions.unshift({ id: uuid(), createdAt: nowIso, updatedAt: nowIso,
+    startedAt: sLast.startedAt ? new Date(sLast.startedAt).toISOString() : null, status: 'done', mode: 'simple',
+    experiment: { surpriseThreshold: 0.15 }, applianceId: 'epeios-chef', protocolId: 'P1', purposes: [purposeKey], modelVersion: MODEL.version,
     plan: { setTempC: sLast.temp, wrap: 'foil1', overridden: sLast.temp !== 160, measuredTempC: null },
     correction: { factor: 1, n: 0, sourceIds: [], adopted: false },
-    actual: { doorOpenings: 0, timerResets: sLast.pr.rawMin > 60 ? 1 : 0, deviation: '' },
+    actual: { doorOpenings: 1, timerResets: Math.max(0, timerSegments(sLast.pr.firstCheckMin, 60).length - 1), deviation: '' },
     potatoes: pots, excluded: { flag: false, reason: '' } });
   saveData(); renderSessions();
+  sLast.saved = true; saveCurrent();
+  var btn = document.getElementById('sSave');
+  btn.disabled = true; btn.textContent = '記録しました';
   document.getElementById('sSaved').textContent = '記録しました。ありがとう！';
 });
 </script>
