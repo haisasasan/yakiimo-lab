@@ -51,6 +51,12 @@
   .steps .step { margin:0 0 8px; padding-left:1.5em; text-indent:-1.5em; }
   .steps .step:last-child { margin-bottom:0; }
   .nb { white-space:nowrap; }
+  .cards.wrap2 { flex-wrap:wrap; }
+  .cards.wrap2 .card { flex:1 1 40%; }
+  .chk { flex-wrap:wrap; }
+  .chk > * { min-width:0; }
+  .chk .c-btns { display:flex; flex-direction:column; gap:4px; }
+  .chk .c-btns button { width:100%; margin-top:0; }
   .q { margin:14px 0 6px; font-weight:700; }
   body, button, .card { touch-action:manipulation; }
   .modebar #modeLab { flex:0 0 auto; width:auto; font-size:13px; padding:8px 10px; margin-left:auto; }
@@ -62,7 +68,7 @@
 <div id="errbox" class="err"></div>
 <header>
   <h1>🍠 焼き芋ラボ</h1>
-  <div class="ver" id="labHeader1" style="display:none">最小版 v0.4（本番化修正） / モデル m0（仮）・補正ルール c0 / 器具: EPEIOS Chef・手順書 P1</div>
+  <div class="ver" id="labHeader1" style="display:none">最小版 v0.4.1（ボタンはみ出し修正） / モデル m0（仮）・補正ルール c0 / 器具: EPEIOS Chef・手順書 P1</div>
   <div class="ver" id="exportStatus" style="display:none"></div>
 </header>
 <div class="modebar">
@@ -103,7 +109,7 @@
   <button type="button" class="sub" id="sDoneBtn" style="display:none">焼き終わった</button>
   <div id="sEval" style="display:none">
     <div class="q">竹串がスッと通ったのは？</div>
-    <div class="cards" id="sTiming">
+    <div class="cards wrap2" id="sTiming">
       <div class="card" data-add="0">最初の確認で</div>
       <div class="card" data-add="10">10分のばして</div>
       <div class="card" data-add="20">20分のばして</div>
@@ -618,7 +624,7 @@ function renderSessions() {
       html += '<div class="potato"><b>芋' + (pi+1) + '</b> 径' + p.diameterCm + 'cm / ' + p.weightG + 'g / 包み ' + esc(p.wrap || s.plan.wrap) + ' / 放置 ' + (p.restMin == null ? 30 : p.restMin) + '分 / 予測 ' + p.pred.rawMin + '分（範囲 ' + p.pred.rangeMin[0] + '〜' + p.pred.rangeMin[1] + '分、最初の確認 ' + p.pred.firstCheckMin + '分）'
         + '<div class="chk"><div><label>確認した分（入れてからの通算）</label><input type="number" class="c-min" inputmode="numeric" placeholder="例: 80"></div>'
         + '<div><label>状態</label><select class="c-state"><option value="-1">硬い（生）</option><option value="0">ちょうど</option><option value="1">過ぎ</option></select></div>'
-        + '<div><button type="button" class="sub small c-now" data-p="' + pi + '">いま</button> <button type="button" class="sub small c-add" data-p="' + pi + '">確認を追加</button></div></div>'
+        + '<div class="c-btns"><button type="button" class="sub small c-now" data-p="' + pi + '">いま</button><button type="button" class="sub small c-add" data-p="' + pi + '">確認を追加</button></div></div>'
         + '<div class="muted c-list">' + (p.checks || []).map(function(c){ return c.min + '分: ' + (c.state === -1 ? '硬い' : c.state === 0 ? 'ちょうど' : '過ぎ'); }).join(' / ') + '</div>'
         + '<label>火の通り（-2 生 〜 0 ちょうど 〜 +2 過ぎ）</label><input type="number" class="r-done" min="-2" max="2" step="1" placeholder="未評価" value="' + rv(rt.doneness) + '">'
         + '<div class="row"><div><label>甘さ（1〜5）</label><input type="number" class="r-sweet" min="1" max="5" placeholder="未評価" value="' + rv(rt.sweet) + '"></div>'
