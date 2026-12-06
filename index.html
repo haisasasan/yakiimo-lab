@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#fff8f0">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <title>焼き芋ラボ</title>
 <style>
   :root { --bg:#fff8f0; --card:#ffffff; --ink:#2b2118; --sub:#7a6a5c; --accent:#c2571b; --accent2:#8a5a13; --line:#e8d9c8; --ok:#2e7d32; --ng:#b3261e; }
@@ -68,7 +70,7 @@
 <div id="errbox" class="err"></div>
 <header>
   <h1>🍠 焼き芋ラボ</h1>
-  <div class="ver" id="labHeader1" style="display:none">最小版 v0.4.1（ボタンはみ出し修正） / モデル m0（仮）・補正ルール c0 / 器具: EPEIOS Chef・手順書 P1</div>
+  <div class="ver" id="labHeader1" style="display:none">最小版 v0.4.2（アイコン追加・径と重さの整合チェック） / モデル m0（仮）・補正ルール c0 / 器具: EPEIOS Chef・手順書 P1</div>
   <div class="ver" id="exportStatus" style="display:none"></div>
 </header>
 <div class="modebar">
@@ -246,6 +248,13 @@ function timerSegments(totalMin, capMin) {
   return segs;
 }
 
+/* 径と重量から推定される長さ（円筒＋先細り近似、密度1.05）。測り間違いの検出用 */
+function impliedLengthCm(dia, weightG) {
+  if (!(dia > 0) || !(weightG > 0)) return null;
+  var area = Math.PI * Math.pow(dia / 2, 2) * 0.75;
+  return (weightG / 1.05) / area;
+}
+
 /* 入力範囲の検証。問題があれば文言、なければ null */
 function validateBakeInput(v) {
   if (!(v.setTempC >= 100 && v.setTempC <= 220)) return '設定温度は100〜220℃で入れてください（いま: ' + v.setTempC + '）';
@@ -337,6 +346,8 @@ function runTests() {
   t('検証: 温度90は止める', validateBakeInput({ setTempC:90, diameterCm:5, weightG:250 }) !== null);
   t('検証: 径55（mm誤入力）は止める', validateBakeInput({ setTempC:160, diameterCm:55, weightG:250 }) !== null);
   t('検証: 正常値は通す', validateBakeInput({ setTempC:160, diameterCm:5, weightG:250 }) === null);
+  t('整合: 径5cm・250gの推定長さは妥当な範囲', (function(){ var L = impliedLengthCm(5, 250); return L > 10 && L < 25; })());
+  t('整合: 径5cm・800gは不自然（推定長さが長すぎ）', impliedLengthCm(5, 800) > 32);
   var cNaN = correct([{r:NaN},{r:0.1},{r:0.12},{r:0.09}]);
   t('c0: NaNの残差は捨てる', isFinite(cNaN.factor));
   var mig = migrateData({ schemaVersion:1, sessions:[{ id:'x', createdAt:'2026-01-01T00:00:00Z', plan:{ wrap:'none' }, potatoes:[{ id:'p1' }] }] });
@@ -544,6 +555,12 @@ document.getElementById('predictBtn').addEventListener('click', function(){
       + (corr.applied ? ' / 補正後 ' + adjLo + '〜' + adjHi + '分（補正×' + corr.factor.toFixed(2) + '・根拠' + corr.n + '回）' : ' / 補正なし（' + corr.reason + '）')
       + '\n  確認予定: ' + sched.join('分、') + '分（10分ごと）');
     return { potatoId:p.id, rawMin:pr.rawMin, trace:pr.trace, rangeMin:pr.rangeMin, firstCheckMin:firstCheck };
+  });
+  pots.forEach(function(p, i){
+    var len = impliedLengthCm(p.diameterCm, p.weightG);
+    if (len !== null && (len < 7 || len > 32)) {
+      lines.push('芋' + (i+1) + ': 径' + p.diameterCm + 'cm・' + p.weightG + 'g だと長さは約' + Math.round(len) + 'cmと推定されます。普通の芋らしくない組み合わせです。径と重さの測り間違いがないか確認してください（予測はこのまま計算しています）');
+    }
   });
   var outOfRange = logsInfo.diaMin !== null && pots.some(function(p){ return p.diameterCm < logsInfo.diaMin || p.diameterCm > logsInfo.diaMax; });
   var conf = confidence(logs.length, outOfRange, rStd);
